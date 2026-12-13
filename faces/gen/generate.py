@@ -75,11 +75,12 @@ def radial_background(width, height, center, radius, inner):
     """Black background with a soft radial glow."""
     bg = Image.new("RGB", (width, height), (0, 0, 0))
     grad = Image.radial_gradient("L")  # 0 at center -> 255 at edge
-    mask = Image.eval(grad, lambda v: 255 - v).resize((radius * 2, radius * 2), Image.LANCZOS)
-    glow = Image.new("RGB", (radius * 2, radius * 2), inner)
-    pos = (center[0] - radius, center[1] - radius)
-    bg.paste(glow, pos, mask.crop((max(0, -pos[0]), max(0, -pos[1]),
-                                   min(radius * 2, width - pos[0]), min(radius * 2, height - pos[1]))))
+    glow_mask = Image.eval(grad, lambda v: 255 - v).resize(
+        (radius * 2, radius * 2), Image.LANCZOS)
+    mask = Image.new("L", (width, height), 0)
+    mask.paste(glow_mask, (center[0] - radius, center[1] - radius))
+    glow = Image.new("RGB", (width, height), inner)
+    bg.paste(glow, (0, 0), mask)
     return bg.convert("RGBA")
 
 
