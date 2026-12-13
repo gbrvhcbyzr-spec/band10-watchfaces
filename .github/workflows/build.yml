@@ -1,0 +1,61 @@
+name: Build watch faces
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python deps
+        run: pip install pillow
+
+      - name: Fetch band10-toolkit
+        run: git clone --depth 1 https://github.com/utsabfdahal/band10-toolkit
+
+      - name: Install toolkit deps
+        run: |
+          cd band10-toolkit
+          npm ci
+
+      - name: Generate face assets
+        run: python3 faces/gen/generate.py
+
+      - name: Validate and package
+        run: |
+          cd band10-toolkit
+          set -e
+          for face in aura glyph meridian; do
+            echo "== $face =="
+            npx tsx cli/index.ts validate ../faces/$face
+            npx tsx cli/index.ts package ../faces/$face
+          done
+
+      - name: Collect output
+        run: |
+          mkdir -p out
+          for face in aura glyph meridian; do
+            cp faces/$face/dist/*.bin faces/$face/dist/*.face out/ 2>/dev/null || true
+            find faces/$face/build -name 'preview.png' -exec cp {} out/preview-$face.png \; 2>/dev/null || true
+          done
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: band10-watchfaces
+          path: out
