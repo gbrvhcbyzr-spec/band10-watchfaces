@@ -428,7 +428,7 @@ def build_glyph():
          "x": 30, "y": 336, "z": 4, "label": "Steps label"},
         {"id": "steps-value", "type": "number", "source": "steps",
          "digitSet": "small", "digits": 5, "align": "left", "spacing": 4,
-         "leadingZero": False, "x": 104, "y": 332, "z": 4, "label": "Steps"},
+         "leadingZero": False, "x": 88, "y": 332, "z": 4, "label": "Steps"},
         {"id": "battery-label", "type": "image", "asset": "assets/label-batt.png",
          "x": 30, "y": 382, "z": 4, "label": "Battery label"},
         {"id": "battery-bar", "type": "image-list", "source": "battery",
@@ -484,6 +484,13 @@ GOLD_DIM = (176, 141, 62)
 RED_SEC = (196, 58, 44)
 GOLD_AOD = (94, 78, 30)
 
+# Tight per-hand frame boxes (screen coords) so 150 hand sprites stay small.
+HANDS = {
+    "hour": {"x": 87, "y": 140, "w": 38, "h": 138},
+    "minute": {"x": 91, "y": 60, "w": 30, "h": 222},
+    "second": {"x": 91, "y": 52, "w": 30, "h": 258},
+}
+
 
 def gold_background():
     ss = 2
@@ -530,10 +537,10 @@ def gold_background():
 
 def hand_frame(kind, angle_deg, color, facet=None):
     ss = 3
-    W, H = 212 * ss, 420 * ss
+    W, H = 212 * ss, 520 * ss
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    cx, cy = 106 * ss, 210 * ss
+    cx, cy = 106 * ss, 260 * ss
     if kind == "second":
         L, tail, w2 = 205 * ss, 45 * ss, 2 * ss
         d.polygon((cx - w2, cy - L, cx + w2, cy - L, cx + w2 + 1, cy + tail, cx - w2 - 1, cy + tail),
@@ -550,7 +557,10 @@ def hand_frame(kind, angle_deg, color, facet=None):
         d.polygon([(cx, cy - L), (cx - wt, cy - L * 0.62), (cx - wb, cy + tail),
                    (cx, cy + tail)], fill=facet or color)
     img = img.rotate(-angle_deg, resample=Image.BICUBIC, center=(cx, cy))
-    img = img.resize((212, 420), Image.LANCZOS)
+    g = HANDS[kind]
+    img = img.crop((g["x"] * ss, g["y"] * ss,
+                    (g["x"] + g["w"]) * ss, (g["y"] + g["h"]) * ss))
+    img = img.resize((g["w"], g["h"]), Image.LANCZOS)
     return shrink(img, 32)
 
 
@@ -601,11 +611,12 @@ def build_meridian():
     date_x = (212 - date_w) // 2
     date_y = 446
 
-    def hand_widget(wid, src, dirname, subdir, count, z, dim=False):
+    def hand_widget(wid, src, dirname, subdir, kind, count, z, dim=False):
+        g = HANDS[kind]
         items = [{"value": v, "asset": f"assets/{dirname}/{subdir}/{v:02d}.png"}
                  for v in range(count)]
         w = {"id": wid, "type": "image-list", "source": src, "fallback": "floor",
-             "items": items, "x": 0, "y": 50, "z": z, "label": wid}
+             "items": items, "x": g["x"], "y": g["y"], "z": z, "label": wid}
         if dim:
             w["opacity"] = 0.85
         w["allowOverlap"] = True
@@ -614,9 +625,9 @@ def build_meridian():
     widgets = [
         {"id": "bg", "type": "image", "asset": "assets/bg.png", "x": 0, "y": 0,
          "z": 0, "allowOverlap": True, "label": "Dial"},
-        hand_widget("hour-hand", "hour", "hands", "hour", 24, 2),
-        hand_widget("minute-hand", "minute", "hands", "minute", 60, 3),
-        hand_widget("second-hand", "second", "hands", "second", 60, 4),
+        hand_widget("hour-hand", "hour", "hands", "hour", "hour", 24, 2),
+        hand_widget("minute-hand", "minute", "hands", "minute", "minute", 60, 3),
+        hand_widget("second-hand", "second", "hands", "second", "second", 60, 4),
         {"id": "cap", "type": "image", "asset": "assets/hands/cap.png",
          "x": 95, "y": 249, "z": 5, "allowOverlap": True, "label": "Cap"},
         {"id": "weekday", "type": "image-list", "source": "weekday",
@@ -634,8 +645,8 @@ def build_meridian():
     ]
 
     aod_widgets = [
-        hand_widget("aod-hour-hand", "hour", "hands-aod", "hour", 24, 1, dim=True),
-        hand_widget("aod-minute-hand", "minute", "hands-aod", "minute", 60, 2, dim=True),
+        hand_widget("aod-hour-hand", "hour", "hands-aod", "hour", "hour", 24, 1, dim=True),
+        hand_widget("aod-minute-hand", "minute", "hands-aod", "minute", "minute", 60, 2, dim=True),
         {"id": "aod-cap", "type": "image", "asset": "assets/hands-aod/cap.png",
          "x": 95, "y": 249, "z": 3, "allowOverlap": True, "label": "AOD cap"},
         {"id": "aod-day", "type": "number", "source": "day", "digitSet": "gold",
