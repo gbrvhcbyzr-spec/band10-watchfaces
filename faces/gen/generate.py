@@ -41,11 +41,11 @@ def text_sprite(text, font, color, pad=2):
 
 
 def shrink(img, colors=48):
-    """Quantize to a small palette so the on-device encoder stays small."""
+    """Quantize and save as palette-indexed PNG: smaller on-device and the
+    validator counts indexed images at 1 byte/pixel instead of 4."""
     if img.mode != "RGBA":
         img = img.convert("RGBA")
-    q = img.quantize(colors=colors, method=Image.FASTOCTREE)
-    return q.convert("RGBA")
+    return img.quantize(colors=colors, method=Image.FASTOCTREE)
 
 
 def save(img, path):
@@ -95,16 +95,16 @@ def build_aura():
     icon_gray = (142, 142, 147)
 
     bw, bh = make_digit_set(os.path.join(out, "digits-big"),
-                            load_font("sans-bold", 52), big_color)
+                            load_font("sans-bold", 44), big_color)
     sw, sh = make_digit_set(os.path.join(out, "digits-small"),
                             load_font("sans", 20), small_color)
 
     # background: near-black with a faint navy glow behind the clock
-    bg = radial_background(212, 520, (106, 210), 200, (16, 24, 48))
+    bg = radial_background(212, 520, (106, 210), 170, (14, 20, 40))
     save(shrink(bg, 40), os.path.join(out, "bg.png"))
 
     # colon
-    colon = text_sprite(":", load_font("sans-bold", 52), big_color, pad=4)
+    colon = text_sprite(":", load_font("sans-bold", 44), big_color, pad=4)
     save(colon, os.path.join(out, "colon.png"))
 
     # weekday sprites (uniform size) - source weekday: Sunday = 0
@@ -484,11 +484,12 @@ GOLD_DIM = (176, 141, 62)
 RED_SEC = (196, 58, 44)
 GOLD_AOD = (94, 78, 30)
 
-# Tight per-hand frame boxes (screen coords) so 150 hand sprites stay small.
+# Full-sweep frame boxes (screen coords): a rotated hand sweeps a full circle
+# around the dial centre, so every frame shares one box that contains the sweep.
 HANDS = {
-    "hour": {"x": 87, "y": 140, "w": 38, "h": 138},
-    "minute": {"x": 91, "y": 60, "w": 30, "h": 222},
-    "second": {"x": 91, "y": 52, "w": 30, "h": 258},
+    "hour": {"x": 0, "y": 140, "w": 212, "h": 240},
+    "minute": {"x": 0, "y": 70, "w": 212, "h": 380},
+    "second": {"x": 0, "y": 65, "w": 212, "h": 390},
 }
 
 
@@ -542,7 +543,7 @@ def hand_frame(kind, angle_deg, color, facet=None):
     d = ImageDraw.Draw(img)
     cx, cy = 106 * ss, 260 * ss
     if kind == "second":
-        L, tail, w2 = 205 * ss, 45 * ss, 2 * ss
+        L, tail, w2 = 195 * ss, 45 * ss, 2 * ss
         d.polygon((cx - w2, cy - L, cx + w2, cy - L, cx + w2 + 1, cy + tail, cx - w2 - 1, cy + tail),
                   fill=color)
         d.ellipse((cx - 6 * ss, cy + 30 * ss, cx + 6 * ss, cy + 42 * ss), fill=color)
@@ -550,7 +551,7 @@ def hand_frame(kind, angle_deg, color, facet=None):
         if kind == "hour":
             L, wb, wt, tail = 118 * ss, 9 * ss, 3 * ss, 16 * ss
         else:
-            L, wb, wt, tail = 198 * ss, 7 * ss, 2 * ss, 20 * ss
+            L, wb, wt, tail = 190 * ss, 7 * ss, 2 * ss, 20 * ss
         pts = [(cx, cy - L), (cx - wt, cy - L * 0.62), (cx - wb, cy + tail),
                (cx + wb, cy + tail), (cx + wt, cy - L * 0.62)]
         d.polygon(pts, fill=color)
@@ -609,7 +610,7 @@ def build_meridian():
     day_block = digits_block(sw, 2, 2)
     date_w = wd_w + 8 + day_block
     date_x = (212 - date_w) // 2
-    date_y = 446
+    date_y = 438
 
     def hand_widget(wid, src, dirname, subdir, kind, count, z, dim=False):
         g = HANDS[kind]
@@ -641,7 +642,7 @@ def build_meridian():
         {"id": "battery", "type": "number", "source": "battery",
          "digitSet": "gold", "digits": 3, "align": "center", "spacing": 2,
          "leadingZero": False, "unitAsset": "assets/percent.png",
-         "x": 106, "y": 478, "z": 1, "label": "Battery"},
+         "x": 106, "y": 474, "z": 1, "label": "Battery"},
     ]
 
     aod_widgets = [
@@ -651,7 +652,7 @@ def build_meridian():
          "x": 95, "y": 249, "z": 3, "allowOverlap": True, "label": "AOD cap"},
         {"id": "aod-day", "type": "number", "source": "day", "digitSet": "gold",
          "digits": 2, "align": "center", "spacing": 2, "leadingZero": True,
-         "opacity": 0.5, "x": 106, "y": 478, "z": 1, "label": "AOD day"},
+         "opacity": 0.5, "x": 106, "y": 474, "z": 1, "label": "AOD day"},
     ]
 
     layout = {
