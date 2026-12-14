@@ -503,6 +503,9 @@ def gold_background():
     d.ellipse((cx - 92 * ss, cy - 232 * ss, cx + 92 * ss, cy + 232 * ss),
               outline=(56, 45, 18), width=3 * ss)
     for i in range(60):
+        # leave a clean gap at the 6 o'clock arc for the date / battery
+        if 156 <= i * 6 <= 204:
+            continue
         th = math.radians(i * 6)
         s, c = math.sin(th), math.cos(th)
         px, py = cx + rx * s, cy - ry * c
@@ -515,6 +518,8 @@ def gold_background():
         width = (3 if major else 2) * ss
         d.line((px, py, px + ux * length, py + uy * length), fill=color, width=width)
     for h in range(12):
+        if h == 6:
+            continue
         th = math.radians(h * 30)
         s, c = math.sin(th), math.cos(th)
         px, py = cx + rx * s, cy - ry * c
