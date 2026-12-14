@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -59,3 +59,19 @@ jobs:
         with:
           name: band10-watchfaces
           path: out
+
+      - name: Publish bins into the repo
+        run: |
+          mkdir -p bin
+          cp faces/*/dist/*.bin bin/
+          cp faces/*/dist/*.face bin/
+          cp out/preview-*.png bin/ 2>/dev/null || true
+          git config user.name "band10-build"
+          git config user.email "actions@users.noreply.github.com"
+          git add bin
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+          else
+            git commit -m "Publish built faces [skip ci]"
+            git push
+          fi
